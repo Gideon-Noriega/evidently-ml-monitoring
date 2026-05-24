@@ -1,0 +1,12 @@
+apiVersion: 1
+datasources:
+  - name: PostgreSQL
+    type: postgres
+    url: postgres:5432
+    database: monitoring
+    user: evidently
+    secureJsonData:
+      password: evidently
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1500

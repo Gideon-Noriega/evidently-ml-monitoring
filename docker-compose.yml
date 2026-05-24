@@ -1,0 +1,64 @@
+version: "3.8"
+
+services:
+  monitoring-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://evidently:evidently@postgres:5432/monitoring
+      - EVIDENTLY_UI_URL=http://evidently-ui:8080
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./configs:/app/configs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: uvicorn src.api.app:app --host 0.0.0.0 --port 8000
+
+  evidently-ui:
+    image: evidently/evidently-service:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - EVIDENTLY_SERVICE_HOST=0.0.0.0
+      - EVIDENTLY_SERVICE_PORT=8080
+    volumes:
+      - evidently_data:/app/data
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: evidently
+      POSTGRES_PASSWORD: evidently
+      POSTGRES_DB: monitoring
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evidently"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana:10.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
+  grafana_data:
+  evidently_data:

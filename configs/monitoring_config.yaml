@@ -1,0 +1,142 @@
+# ML Monitoring Configuration - Credit Scoring Model
+project:
+  name: "credit-scoring-monitoring"
+  description: "Production monitoring for credit scoring model"
+  model_type: "binary_classification"
+
+reference:
+  path: "data/reference_data.csv"
+  date_column: null
+  target_column: "default"
+  prediction_column: "predicted_probability"
+  prediction_threshold: 0.5
+
+features:
+  numerical:
+    - age
+    - income
+    - debt_to_income
+    - credit_utilization
+    - num_open_accounts
+    - num_late_payments
+    - credit_history_length
+    - loan_amount
+    - employment_length
+  categorical:
+    - home_ownership
+    - loan_purpose
+    - verification_status
+
+drift:
+  univariate:
+    numerical_method: "ks"
+    categorical_method: "chisquare"
+    threshold: 0.05
+    per_feature_thresholds:
+      income: 0.01
+      credit_utilization: 0.02
+  multivariate:
+    method: "domain_classifier"
+    threshold: 0.55
+  dataset_level:
+    share_drifted_features_threshold: 0.3
+  feature_importance_weighted: true
+  feature_importances:
+    income: 0.18
+    credit_utilization: 0.15
+    debt_to_income: 0.14
+    num_late_payments: 0.12
+    credit_history_length: 0.10
+    loan_amount: 0.09
+    age: 0.07
+    employment_length: 0.06
+    num_open_accounts: 0.04
+    home_ownership: 0.03
+    loan_purpose: 0.01
+    verification_status: 0.01
+
+performance:
+  metrics: [accuracy, precision, recall, f1, roc_auc, log_loss]
+  thresholds:
+    accuracy: 0.75
+    precision: 0.70
+    recall: 0.65
+    f1: 0.68
+    roc_auc: 0.80
+    log_loss: 0.55
+  degradation_threshold: 0.10
+  window_size: 1000
+
+data_quality:
+  missing_values:
+    global_threshold: 0.05
+    per_feature_thresholds:
+      income: 0.01
+      age: 0.0
+  duplicates:
+    threshold: 0.01
+  outliers:
+    method: "iqr"
+    iqr_multiplier: 3.0
+    threshold: 0.05
+  schema:
+    check_column_names: true
+    check_column_types: true
+    check_value_ranges:
+      age: [18, 100]
+      income: [0, 10000000]
+      credit_utilization: [0.0, 1.0]
+      debt_to_income: [0.0, 5.0]
+
+target_drift:
+  method: "chisquare"
+  threshold: 0.05
+  prediction_drift_method: "ks"
+  prediction_drift_threshold: 0.05
+  monitor_calibration: true
+
+alerting:
+  enabled: true
+  channels:
+    - type: "slack"
+      webhook_env: "SLACK_WEBHOOK_URL"
+      channel: "#ml-monitoring-alerts"
+    - type: "email"
+      smtp_host_env: "SMTP_HOST"
+      smtp_port_env: "SMTP_PORT"
+      recipients:
+        - "ml-team@yourcompany.com"
+  severity_levels:
+    info:
+      description: "Informational, no action needed"
+    warning:
+      description: "Potential issue, investigate soon"
+      cooldown_minutes: 120
+    critical:
+      description: "Immediate action required"
+      cooldown_minutes: 30
+      escalate_after_minutes: 60
+  rules:
+    - name: "dataset_drift"
+      condition: "share_drifted_features > 0.3"
+      severity: "critical"
+    - name: "performance_degradation"
+      condition: "roc_auc_drop > 0.10"
+      severity: "critical"
+    - name: "data_quality_missing"
+      condition: "missing_rate > 0.10"
+      severity: "warning"
+    - name: "single_feature_drift"
+      condition: "feature_drift_detected"
+      severity: "info"
+
+schedule:
+  batch_monitoring:
+    cron: "0 */6 * * *"
+    description: "Run full monitoring suite on latest batch"
+  daily_report:
+    cron: "0 8 * * *"
+    description: "Generate daily monitoring report"
+  weekly_summary:
+    cron: "0 9 * * 1"
+    description: "Generate weekly summary report"
