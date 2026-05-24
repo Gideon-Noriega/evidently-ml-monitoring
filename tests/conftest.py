@@ -96,7 +96,7 @@ def config_path(tmp_path, reference_data):
         "performance": {"metrics": ["accuracy", "precision", "recall", "f1", "roc_auc"], "thresholds": {"accuracy": 0.75, "roc_auc": 0.80}, "degradation_threshold": 0.10, "window_size": 1000},
         "data_quality": {"missing_values": {"global_threshold": 0.05, "per_feature_thresholds": {"income": 0.01}}, "duplicates": {"threshold": 0.01}, "outliers": {"method": "iqr", "iqr_multiplier": 3.0, "threshold": 0.05}, "schema": {"check_column_names": True, "check_column_types": True, "check_value_ranges": {"age": [18, 100], "credit_utilization": [0.0, 1.0]}}},
         "target_drift": {"method": "chisquare", "threshold": 0.05, "prediction_drift_method": "ks", "prediction_drift_threshold": 0.05, "monitor_calibration": True},
-        "alerting": {"enabled": False, "channels": [], "severity_levels": {"info": {"description": "Info"}, "warning": {"description": "Warning", "cooldown_minutes": 1}, "critical": {"description": "Critical", "cooldown_minutes": 1}}, "rules": []},
+        "alerting": {"enabled": True, "channels": [], "severity_levels": {"info": {"description": "Info"}, "warning": {"description": "Warning", "cooldown_minutes": 1}, "critical": {"description": "Critical", "cooldown_minutes": 1}}, "rules": []},
         "schedule": {"batch_monitoring": {"cron": "0 */6 * * *"}},
     }
     cfg_file = tmp_path / "config.yaml"
